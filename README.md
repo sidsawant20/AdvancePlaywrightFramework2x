@@ -1,20 +1,22 @@
 # Advance Playwright Framework 2x
 
-A modern, scalable **end-to-end test automation framework** built on top of [Playwright](https://playwright.dev/) for web UI and API testing. Designed with a clean, layered architecture that separates concerns — pages, API clients, fixtures, test data, configuration, and utilities — so teams can grow their test suites without accumulating technical debt.
+A modern, scalable **end-to-end test automation framework** built on top of [Playwright](https://playwright.dev/) for web UI and API testing. Designed with a clean, layered architecture that separates concerns — pages, fixtures, test data, configuration, utilities, and reporting — so teams can grow their test suites without accumulating technical debt.
+
+> **Reference app:** the included tests target **TTACart**, a SauceDemo-style storefront (demo origin `app.thetestingacademy.com` / `saucedemo`-style `data-test` attributes).
 
 ---
 
 ## ✨ Features
 
 - **Playwright Test Runner** — the de-facto standard for reliable end-to-end testing with auto-waiting, retries, and parallel execution
-- **UI + API testing** in one framework — dedicated `api/` layer for backend coverage alongside page-based UI tests
-- **Page Object Model (POM)** — maintainable page abstractions that keep selectors and flows out of your tests
-- **Custom fixtures** — reusable, type-safe test fixtures for consistent setup and teardown
-- **Data-driven testing** — external test data via JSON, CSV, and Excel (`xlsx`), plus `@faker-js/faker` for realistic generated data
+- **Page Object Model (POM)** — maintainable page abstractions (`BasePage`, `LoginPage`, `InventoryPage`, `ItemDetailPage`, checkout pages) that keep selectors and flows out of your tests
+- **Reusable element locator utilities** — a `UtilElementLocator` wrapper covering clicks, typing, text retrieval, waits, selects, and state checks, accepting both CSS strings and `Locator` objects
+- **Data generation** — `@faker-js/faker`-backed `DataGenerator` for credentials, customer profiles, and checkout data
+- **Structured logging** — Winston-based `logger` with scoped child loggers (`createLogger(scope)`) and file output to `logs/combined.log`
+- **Custom TTA HTML reporter** — real-time, self-updating HTML report with per-test steps, screenshots, videos, traces, console logs, priority/tag filters, AI-generated data tab, AI root-cause analysis (RCA) verdicts, and build-to-build flaky test analysis
 - **Environment-aware configuration** — switch between `qa`, `staging`, `dev`, `prod`, and `api` environments via a single env var
-- **Rich reporting** — HTML report, Allure, list reporter, and a custom reporter hook
+- **Rich diagnostics** — automatic screenshots on failure, videos, and traces for every test run
 - **CI/CD ready** — GitHub Actions workflow with browser installs, retries, and artifact upload
-- **Retries & diagnostics** — automatic screenshots on failure, videos, and traces for every test run
 
 ---
 
@@ -27,7 +29,7 @@ A modern, scalable **end-to-end test automation framework** built on top of [Pla
 | Data generation | [@faker-js/faker](https://fakerjs.dev/) ^10.6.0 |
 | Data parsing | `csv-parse`, `xlsx`, `jsonpath-plus` (query JSON responses) |
 | Schema validation | `ajv` + `ajv-formats` |
-| Reporting | [allure-playwright](https://www.npmjs.com/package/allure-playwright) ^3.11.0 + HTML/list/custom reporters |
+| Reporting | `allure-playwright` ^3.11.0 + HTML/list reporters + custom TTA reporter |
 | Logging | `winston` |
 | Environment | `dotenv` |
 
@@ -47,9 +49,21 @@ advanceplaywrightframework2x/
 │   ├── config/                   # Environment & app configuration
 │   ├── fixtures/                 # Custom Playwright fixtures
 │   ├── pages/                    # Page Object Model classes
+│   │   ├── BasePage.ts
+│   │   ├── LoginPage.ts
+│   │   ├── InventoryPage.ts
+│   │   ├── ItemDetailPage.ts
+│   │   ├── CheckoutStepOnePage.ts
+│   │   ├── CheckoutStepTwoPage.ts
+│   │   └── CheckoutCompletePage.ts
 │   ├── testdata/                 # External test data (JSON / CSV / Excel)
 │   ├── tests/                    # Test specs (testDir)
+│   │   └── login.spec.ts         # TTACart login suite (@p0)
 │   ├── utils/                    # Helpers, custom reporter, logger
+│   │   ├── CustomReporter.ts     # Real-time TTA HTML reporter (+ RCA/flaky AI)
+│   │   ├── DataGenerator.ts      # Faker-backed fake data
+│   │   ├── UtilElementLocator.ts # Reusable element action/assert helpers
+│   │   └── logger.ts             # Winston logger + scoped loggers
 │   └── example.spec.ts           # Sample spec
 ├── .env                          # Local environment variables (gitignored)
 ├── .gitignore
@@ -110,6 +124,14 @@ npx playwright install
    BASE_URL=                 # takes precedence over everything
    ```
 
+4. Optional reporting/logging variables:
+
+   ```
+   TEST_ENV=UAT               # label shown in the TTA HTML report
+   TEST_AUTHOR=TTA-QA         # author column in the report
+   LOG_LEVEL=info             # winston level (debug | info | warn | error)
+   ```
+
 ### Running Tests
 
 ```bash
@@ -119,7 +141,7 @@ npx playwright test
 # Run a specific spec file
 npx playwright test src/tests/login.spec.ts
 
-# Run tests matching a title pattern
+# Run tests matching a title pattern (e.g. only @p0 priority)
 npx playwright test -g "login"
 
 # Run in headed mode (watch the browser)
@@ -134,7 +156,7 @@ npx playwright test --debug
 
 ### Test Reports
 
-After a run, open the HTML report:
+After a run, open the Playwright HTML report:
 
 ```bash
 npx playwright show-report
@@ -142,7 +164,14 @@ npx playwright show-report
 
 Each run also produces:
 
-- **HTML report** — interactive summary with steps, screenshots, and traces
+- **Playwright HTML report** — interactive summary with steps, screenshots, and traces
+- **Custom TTA HTML report** — a real-time, self-refreshing report written to `tta-report/report_<timestamp>.html` (with `index.html` redirecting to the latest run and `history.html` listing past runs). It includes:
+  - Stats dashboard (total / passed / failed / skipped / pass rate / duration)
+  - Per-test drill-down with **test steps**, **console logs**, **screenshots**, **videos**, and **traces**
+  - Filtering by priority (`P0` / `P1`) and status
+  - **🤖 AI Data tab** — captured AI-generated test data
+  - **⚖️ AI Verdict tab** — AI root-cause analysis for failed tests (requires an LLM API key; e.g. `OPENAI_API_KEY`)
+  - **🔁 Flaky tab** — build-vs-build flaky test analysis (compares against the previous run snapshot in `reports/runs/`)
 - **Allure report** — when configured via `allure-playwright`
 - **Video** — recorded for every test (`video: 'on'`)
 - **Trace** — captured for every test (`trace: 'on'`) for deep debugging in Trace Viewer
@@ -166,12 +195,21 @@ The framework follows a layered, page-object-based architecture:
 └─────────────────────────────────────────────┘
 ```
 
-- **Tests** describe business scenarios and assert outcomes.
+- **Tests** describe business scenarios and assert outcomes (e.g. `src/tests/login.spec.ts` logs in as `standard_user` via `LoginPage` and asserts the login form disappears).
 - **Fixtures** inject page objects, API clients, and test data into tests with proper setup/teardown.
 - **Page Objects** encapsulate selectors and user interactions for UI tests.
 - **API layer** wraps HTTP endpoints for backend tests and data setup.
 - **Test Data & Config** keep data and environment specifics out of test logic.
-- **Utils** provide cross-cutting concerns: custom reporting, logging, data parsing, and JSON querying.
+- **Utils** provide cross-cutting concerns: custom reporting, logging, element locators, and data generation.
+
+### Utility Modules
+
+| Module | Purpose |
+|---|---|
+| `UtilElementLocator` | Wrapper around Playwright actions & assertions. Accepts a CSS selector **string** or a ready-made `Locator`, so callers can use `'[data-test="username"]'` or `page.getByTestId('username')` interchangeably. Includes `click`, `doubleClick`, `rightClick`, `hover`, `fill`, `type`, `clear`, `pressSequentially`, `getText`, `getAllTexts`, `getAttr`, `getValue`, `count`, `isVisible`, `isEnabled`, `isChecked`, `waitForVisible`, `waitForHidden`, `waitForPageLoad`, and `selectBy*` methods. |
+| `DataGenerator` | Faker-backed generators for usernames, passwords, names, emails, phones, postal codes, checkout customers, and full user profiles. |
+| `logger` / `createLogger` | Winston logger. `createLogger('LoginPage')` returns a child logger that tags every line with its scope; output goes to the console (colorized) and `logs/combined.log`. |
+| `CustomReporter` | Real-time TTA HTML reporter (see [Test Reports](#test-reports)). |
 
 ---
 
@@ -205,6 +243,7 @@ Defined in [`playwright.config.ts`](playwright.config.ts):
 | `screenshot` | `only-on-failure` | Auto-capture failures |
 | `video` | `on` | Record every test |
 | `trace` | `on` | Full trace for debugging |
+| Reporter | `html`, `list`, `CustomReporter` | Playwright HTML + list + TTA real-time report |
 | Projects | `chromium` (Desktop Chrome) | Add more browsers as needed |
 
 ---
