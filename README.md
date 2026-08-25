@@ -42,12 +42,12 @@ advanceplaywrightframework2x/
 ├── .github/
 │   └── workflows/
 │       └── playwright.yml        # CI pipeline (push + PR)
-├── docs/                         # Project documentation
-├── rules/                        # Shared automation rules / conventions
+├── docs/                         # Project documentation (.gitkeep)
+├── rules/                        # Shared automation rules / conventions (.gitkeep)
 ├── src/
-│   ├── api/                      # API request layers, endpoints, schemas
-│   ├── config/                   # Environment & app configuration
-│   ├── fixtures/                 # Custom Playwright fixtures
+│   ├── api/                      # API request layers, endpoints, schemas (.gitkeep)
+│   ├── config/                   # Environment & app configuration (.gitkeep)
+│   ├── fixtures/                 # Custom Playwright fixtures (.gitkeep)
 │   ├── pages/                    # Page Object Model classes
 │   │   ├── BasePage.ts
 │   │   ├── LoginPage.ts
@@ -56,7 +56,7 @@ advanceplaywrightframework2x/
 │   │   ├── CheckoutStepOnePage.ts
 │   │   ├── CheckoutStepTwoPage.ts
 │   │   └── CheckoutCompletePage.ts
-│   ├── testdata/                 # External test data (JSON / CSV / Excel)
+│   ├── testdata/                 # External test data (JSON / CSV / Excel) (.gitkeep)
 │   ├── tests/                    # Test specs (testDir)
 │   │   └── login.spec.ts         # TTACart login suite (@p0)
 │   ├── utils/                    # Helpers, custom reporter, logger
@@ -278,6 +278,8 @@ Additional project documentation and conventions live in the `docs/` and `rules/
 | `src/testdata/` | Static test data files (`.json`, `.csv`, `.xlsx`) |
 | `src/tests/` | Spec files, organized by feature/module |
 | `src/utils/` | Reusable helpers, custom reporters, logger, data utilities |
+
+> Empty directories are kept under version control with a `.gitkeep` placeholder file so the framework skeleton is preserved when cloned fresh.
 
 ---
 
